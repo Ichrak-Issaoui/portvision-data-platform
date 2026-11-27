@@ -1,0 +1,55 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: portvision-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-portvision_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-portvision_pass}
+      POSTGRES_DB: ${POSTGRES_DB:-portvision_db}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-portvision_user} -d ${POSTGRES_DB:-portvision_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  minio:
+    image: rustfs/rustfs:latest
+    container_name: portvision-minio
+    environment:
+      RUSTFS_ACCESS_KEY: ${MINIO_ROOT_USER:-minio_admin}
+      RUSTFS_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-minio_secret_password}
+      RUSTFS_ADDRESS: ":9000"
+      RUSTFS_CONSOLE_ADDRESS: ":9001"
+      RUSTFS_CONSOLE_ENABLE: "true"
+    ports:
+      - "9000:9000"   # S3 API
+      - "9001:9001"   # Web Console
+    volumes:
+      - minio_data:/data
+    restart: unless-stopped
+
+  createbuckets:
+    image: amazon/aws-cli:latest
+    container_name: portvision-minio-init
+    depends_on:
+      - minio
+    environment:
+      AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER:-minio_admin}
+      AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:-minio_secret_password}
+      AWS_DEFAULT_REGION: us-east-1
+    entrypoint: >
+      /bin/sh -c "
+      sleep 5 &&
+      aws --endpoint-url http://minio:9000 s3 mb s3://${MINIO_BUCKET_RAW:-raw-shipments} || true &&
+      aws --endpoint-url http://minio:9000 s3 mb s3://${MINIO_BUCKET_PROCESSED:-processed-shipments} || true
+      "
+
+volumes:
+  postgres_data:
+  minio_data:
+  
