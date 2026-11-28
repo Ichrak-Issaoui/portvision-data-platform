@@ -26,12 +26,11 @@ End-to-end shipment risk and container defect monitoring platform combining live
 
 ## Setup & Running
 
-### 1. Environment & Services
-Configure `.env` with PostgreSQL and MinIO credentials/endpoints, then start infrastructure services:
+1. Environment & Services
+Configure .env with PostgreSQL and MinIO credentials/endpoints, then start infrastructure services:
 
-```powershell
+PowerShell
 docker compose up -d
-
 2. Run Pipeline with Live Camera
 PowerShell
 python run_pipeline_loop.py --with-camera --camera-shots 1 --once
@@ -40,7 +39,7 @@ PowerShell
 streamlit run dashboard/app.py
 4. Run Tests
 PowerShell
-pytest
+pytest -v
 Cleaning Up Camera Records
 To remove a specific camera capture (for example CAM-232618) while preserving foreign-key integrity across tables:
 
